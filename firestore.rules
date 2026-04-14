@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: medications
+    // Fields: name, activeIngredient, manufacturer, category, originalLeaflet, simplifiedLeaflet, summary, faq, criticalAlerts, createdAt
+    //
+    // Collection: users
+    // Fields: uid, displayName, email, photoURL, role
+    //
+    // Collection: favorites
+    // Fields: userId, medicationId, medicationName, createdAt
+    //
+    // Collection: comments
+    // Fields: userId, userName, userPhoto, medicationId, text, likes, createdAt
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "88mateus.fernandes@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Domain Validators
+    function isValidMedication(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.activeIngredient is string &&
+             data.originalLeaflet is string && data.originalLeaflet.size() < 50000;
+    }
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             (data.role == 'user' || isAdmin());
+    }
+
+    function isValidComment(data) {
+      return data.userId == request.auth.uid &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 1000 &&
+             data.medicationId is string;
+    }
+
+    function isValidFavorite(data) {
+      return data.userId == request.auth.uid &&
+             data.medicationId is string;
+    }
+
+    // Rules
+    match /medications/{medicationId} {
+      allow read: if true; // Publicly readable for search
+      allow create, update: if isAdmin() && isValidMedication(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /favorites/{favoriteId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && isValidFavorite(request.resource.data);
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidComment(request.resource.data);
+      allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin()) && isValidComment(request.resource.data);
+      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+    }
+  }
+}

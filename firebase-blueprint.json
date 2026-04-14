@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "Medication": {
+      "title": "Medication",
+      "description": "Informações sobre um medicamento",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome comercial" },
+        "activeIngredient": { "type": "string", "description": "Princípio ativo" },
+        "manufacturer": { "type": "string", "description": "Fabricante" },
+        "category": { "type": "string", "description": "Categoria (ex: analgésico)" },
+        "originalLeaflet": { "type": "string", "description": "Texto da bula original" },
+        "simplifiedLeaflet": { "type": "string", "description": "Texto simplificado pela IA" },
+        "summary": { "type": "string", "description": "TL;DR gerado pela IA" },
+        "faq": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "answer": { "type": "string" }
+            }
+          }
+        },
+        "criticalAlerts": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "activeIngredient", "originalLeaflet"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Perfil do usuário",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["uid", "email"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "Medicamento favoritado por um usuário",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "medicationId": { "type": "string" },
+        "medicationName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "medicationId"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Comentário de usuário em um medicamento",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "medicationId": { "type": "string" },
+        "text": { "type": "string" },
+        "likes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "medicationId", "text"]
+    }
+  },
+  "firestore": {
+    "/medications/{medicationId}": {
+      "schema": "Medication",
+      "description": "Coleção de medicamentos"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Coleção de usuários"
+    },
+    "/favorites/{favoriteId}": {
+      "schema": "Favorite",
+      "description": "Coleção de favoritos"
+    },
+    "/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Coleção de comentários"
+    }
+  }
+}
